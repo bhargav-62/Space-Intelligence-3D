@@ -7,3 +7,4 @@ xgboost
 python-dotenv
 groq
 sgp4
+gunicorn
