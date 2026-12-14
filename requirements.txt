@@ -1,0 +1,9 @@
+flask>=3.0
+pandas
+numpy
+joblib
+scikit-learn
+xgboost
+python-dotenv
+groq
+sgp4

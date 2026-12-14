@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Intelligence | 3D Orbital Mission Control</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #020711;
+  color: #e8f4ff;
+  font: 14px Arial, sans-serif;
+  overflow: hidden;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+}
+
+aside {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  bottom: 18px;
+  width: 335px;
+  overflow-y: auto;
+  background: rgba(4,15,34,.93);
+  border: 1px solid #234260;
+  border-radius: 17px;
+  padding: 21px;
+  z-index: 10;
+}
+
+h1 { font-size: 21px; margin: 0 0 8px; }
+
+h2 {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #6cd3fa;
+  margin-top: 24px;
+  text-transform: uppercase;
+}
+
+.sub { color: #91abc2; font-size: 12px; }
+
+.pill {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 7px 12px;
+  border-radius: 30px;
+  background: #103a50;
+  color: #76e4f9;
+  font-size: 11px;
+}
+
+input, button, select { font: inherit; }
+
+input {
+  width: 100%;
+  padding: 12px;
+  background: #07182b;
+  color: white;
+  border: 1px solid #355270;
+  border-radius: 9px;
+}
+
+button {
+  background: #143b59;
+  border: 1px solid #346184;
+  color: #e8f7ff;
+  padding: 11px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+button:hover { background: #1c5578; }
+
+.row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.row button { flex: 1; }
+
+.result {
+  margin-top: 15px;
+  background: #0b2239;
+  border: 1px solid #31516a;
+  border-radius: 12px;
+  padding: 14px;
+  line-height: 1.7;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.result strong { color: #86e7ff; }
+
+.stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid #20374c;
+  padding: 7px 0;
+}
+
+.stat span:last-child { text-align: right; }
+
+.small {
+  font-size: 12px;
+  color: #aac2d7;
+  line-height: 1.6;
+}
+
+.warn { color: #ffca85; }
+
+#top {
+  position: absolute;
+  top: 22px;
+  left: 380px;
+  right: 22px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 3;
+}
+
+#top > div {
+  background: #06162cdd;
+  padding: 14px 18px;
+  border: 1px solid #25415b;
+  border-radius: 11px;
+}
+
+#bottom {
+  position: absolute;
+  bottom: 22px;
+  left: 380px;
+  right: 22px;
+  background: #06162cdd;
+  border: 1px solid #25415b;
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  z-index: 4;
+}
+
+#time {
+  flex: 1;
+  font-size: 12px;
+  color: #acd6ec;
+}
+
+#speed {
+  width: 90px;
+  padding: 5px;
+}
+
+#labels-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.sat-label {
+  position: absolute;
+  transform: translate(-50%, -140%);
+  border: 1px solid #72e9ff;
+  background: #041c32ed;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.sat-label.orange { border-color: #ffbd70; }
+
+.chatlog {
+  height: 210px;
+  overflow-y: auto;
+  background: #051427;
+  border: 1px solid #2b4b66;
+  border-radius: 10px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.bubble {
+  padding: 9px 11px;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  line-height: 1.5;
+  font-size: 12px;
+}
+
+.bubble.bot { background: #102d47; }
+.bubble.user {
+  background: #16496a;
+  align-self: flex-end;
+}
+
+#chatinput { flex: 1; min-width: 0; }
+#sendchat { flex: 0; }
+
+#loading {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  background: #061b31;
+  border: 1px solid #347090;
+  padding: 18px 25px;
+  border-radius: 10px;
+  z-index: 20;
+}
+
+.foot {
+  font-size: 11px;
+  color: #7b9cb5;
+  margin-top: 20px;
+  line-height: 1.6;
+}
+
+@media(max-width: 760px) {
+  aside {
+    width: calc(100% - 24px);
+    height: 46%;
+    left: 12px;
+    top: 12px;
+    bottom: auto;
+  }
+  #top { display: none; }
+  #bottom {
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+    flex-wrap: wrap;
+  }
+  #time { min-width: 100%; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="scene"></div>
+<div id="labels-layer"></div>
+<div id="loading">Initializing Space Intelligence...</div>
+
+<aside>
+  <h1>🛰 SPACE INTELLIGENCE</h1>
+  <div class="sub">3D ORBITAL MISSION CONTROL · LOCAL DEMO</div>
+  <div class="pill">HISTORICAL / SIMULATION MODE</div>
+
+  <h2>Satellite & Encounter Search</h2>
+  <div class="small">Enter NORAD ID, satellite name, or encounter ID</div>
+
+  <input id="query" value="ENC_0001"
+    placeholder="56389 / STARLINK-6145 / ENC_0001">
+
+  <div class="row">
+    <button id="search">⌖ Locate satellite</button>
+    <button id="reset">Earth overview</button>
+  </div>
+
+  <div class="row">
+    <button id="focus1">Focus object 1</button>
+    <button id="focus2">Focus object 2</button>
+  </div>
+
+  <div class="row">
+    <button id="follow">◎ Follow: ON</button>
+    <button id="labels">Labels: ON</button>
+  </div>
+
+  <div class="row">
+    <button id="planets">🪐 Planets: ON</button>
+  </div>
+
+  <div id="result" class="result">
+    Search an encounter to highlight its orbit.
+  </div>
+
+  <h2>Space Intelligence AI</h2>
+
+  <div id="chatlog" class="chatlog">
+    <div class="bubble bot">
+      Ask about satellites, encounters, the Moon,
+      orbital mechanics, or collision risk.
+    </div>
+  </div>
+
+  <div class="row">
+    <input id="chatinput" placeholder="Ask the space assistant...">
+    <button id="sendchat">Send</button>
+  </div>
+
+  <div id="chatstatus" class="small">
+    Checking local chatbot...
+  </div>
+
+  <h2>Visualization Controls</h2>
+
+  <div class="row">
+    <button id="play">⏸ Pause</button>
+    <button id="now">Catalog epoch</button>
+  </div>
+
+  <div class="row">
+    <button id="back">−10 min</button>
+    <button id="forward">+10 min</button>
+  </div>
+
+  <p class="small">
+    Drag to rotate · Scroll to zoom.
+    Earth is the primary visualization.
+    Other planets are decorative background objects.
+  </p>
+
+  <h2>Data Integrity</h2>
+
+  <div class="small">
+    <div class="stat">
+      <span>Encounter records</span><span id="nenc">—</span>
+    </div>
+    <div class="stat">
+      <span>Catalog objects</span><span id="ncat">—</span>
+    </div>
+    <div class="stat">
+      <span>Tracking mode</span><span>NOT LIVE</span>
+    </div>
+  </div>
+
+  <div class="foot">
+    Satellite positions use archived TLE data and SGP4.
+    The planetary background is illustrative, not to scale.
+    Historical encounter records do not establish confirmed
+    collisions. This is not an operational warning system.
+  </div>
+</aside>
+
+<div id="top">
+  <div>
+    <b>EARTH ORBITAL ENVIRONMENT</b>
+    <div class="sub">
+      Explore satellites and historical conjunctions in 3D
+    </div>
+  </div>
+  <div>
+    <span style="color:#7ce7bd">●</span> 3D engine active
+    &nbsp;
+    <span style="color:#ffca85">●</span> Archived orbital data
+  </div>
+</div>
+
+<div id="bottom">
+  <button id="minus">−</button>
+  <div id="time">Simulation UTC: loading...</div>
+  <button id="plus">+</button>
+  <label>Speed</label>
+  <select id="speed">
+    <option value="1">1×</option>
+    <option value="60" selected>60×</option>
+    <option value="600">600×</option>
+    <option value="3600">3600×</option>
+  </select>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
+
+<script>
+(async function () {
+
+const $ = id => document.getElementById(id);
+
+const R = 6.371;
+
+let scene, camera, renderer, earth;
+let planetGroup, planetMeshes = [];
+let encounters = [];
+let catalog = [];
+let lookup = new Map();
+let byName = new Map();
+
+let markers = [];
+let orbitLines = [];
+let satLabels = [];
+let selected = [];
+
+let focusTarget = new THREE.Vector3();
+let focusIndex = 0;
+let follow = true;
+let showLabels = true;
+
+let simTime = new Date("2026-10-27T05:51:19Z");
+let playing = true;
+let speed = 60;
+let last = performance.now();
+
+const controls = {
+  drag: false,
+  x: 0,
+  y: 0,
+  az: 0.7,
+  el: 0.3,
+  dist: 28
+};
+
+function status(html) {
+  $("result").innerHTML = html;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+function fmt(n, d = 2) {
+  return Number(n).toLocaleString(undefined, {
+    maximumFractionDigits: d
+  });
+}
+
+function init() {
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color("#020611");
+
+  camera = new THREE.PerspectiveCamera(
+    52, innerWidth / innerHeight, 0.1, 2000
+  );
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+  $("scene").appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0x52749a, 1.4));
+
+  const sunLight = new THREE.DirectionalLight(0xffffff, 2.5);
+  sunLight.position.set(30, 12, 24);
+  scene.add(sunLight);
+
+  createEarth();
+  createStars();
+  createPlanets();
+  createMoon();
+  setupCameraControls();
+}
+
+function createEarth() {
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 512;
+
+  const ctx = canvas.getContext("2d");
+
+  const gradient = ctx.createLinearGradient(0, 0, 0, 512);
+  gradient.addColorStop(0, "#0a3a71");
+  gradient.addColorStop(.5, "#07508a");
+  gradient.addColorStop(1, "#0a3a71");
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  let seed = 8;
+
+  function rnd() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+
+  for (let i = 0; i < 280; i++) {
+    ctx.fillStyle = rnd() > .4 ? "#447d5b" : "#74815e";
+    ctx.beginPath();
+    ctx.ellipse(
+      rnd() * 1024, rnd() * 512,
+      3 + rnd() * 55,
+      2 + rnd() * 20,
+      rnd() * 6, 0, Math.PI * 2
+    );
+    ctx.fill();
+  }
+
+  const fallbackTexture = new THREE.CanvasTexture(canvas);
+
+  earth = new THREE.Mesh(
+    new THREE.SphereGeometry(R, 72, 48),
+    new THREE.MeshPhongMaterial({
+      map: fallbackTexture,
+      shininess: 12
+    })
+  );
+
+  scene.add(earth);
+
+  new THREE.TextureLoader().load(
+    "https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg",
+    texture => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      earth.material.map = texture;
+      earth.material.needsUpdate = true;
+    }
+  );
+
+  const atmosphere = new THREE.Mesh(
+    new THREE.SphereGeometry(R * 1.025, 64, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0x46a8ff,
+      transparent: true,
+      opacity: .12,
+      side: THREE.BackSide
+    })
+  );
+
+  scene.add(atmosphere);
+}
+
+function createStars() {
+
+  const positions = [];
+
+  for (let i = 0; i < 3800; i++) {
+
+    const a = Math.random() * Math.PI * 2;
+    const b = Math.acos(2 * Math.random() - 1);
+    const r = 170 + Math.random() * 700;
+
+    positions.push(
+      r * Math.sin(b) * Math.cos(a),
+      r * Math.cos(b),
+      r * Math.sin(b) * Math.sin(a)
+    );
+  }
+
+  const geometry = new THREE.BufferGeometry();
+
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3)
+  );
+
+  const stars = new THREE.Points(
+    geometry,
+    new THREE.PointsMaterial({
+      color: 0xb9d5ff,
+      size: .65,
+      sizeAttenuation: false
+    })
+  );
+
+  scene.add(stars);
+}
+
+function createMoon() {
+
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(1.1, 32, 24),
+    new THREE.MeshStandardMaterial({
+      color: 0xadb5c4,
+      roughness: 1
+    })
+  );
+
+  moon.position.set(65, 4, -25);
+  scene.add(moon);
+}
+
+// Decorative background planets.
+// They are attached to the camera so Earth remains central.
+
+function createPlanets() {
+
+  planetGroup = new THREE.Group();
+
+  camera.add(planetGroup);
+  scene.add(camera);
+
+  const planets = [
+    {
+      name: "Mercury",
+      radius: .32,
+      color: 0x9d958d,
+      position: [-18, 9, -58]
+    },
+    {
+      name: "Venus",
+      radius: .62,
+      color: 0xe8c48b,
+      position: [-12, -8, -60]
+    },
+    {
+      name: "Mars",
+      radius: .48,
+      color: 0xc95d3c,
+      position: [18, 9, -62]
+    },
+    {
+      name: "Jupiter",
+      radius: 2.1,
+      color: 0xc89c77,
+      position: [24, -10, -82]
+    },
+    {
+      name: "Saturn",
+      radius: 1.55,
+      color: 0xd9bf8d,
+      position: [-27, -13, -85],
+      rings: true
+    },
+    {
+      name: "Uranus",
+      radius: .95,
+      color: 0x87d8dc,
+      position: [-28, 16, -100]
+    },
+    {
+      name: "Neptune",
+      radius: .92,
+      color: 0x4268c8,
+      position: [30, 17, -105]
+    }
+  ];
+
+  planets.forEach((p, index) => {
+
+    const material = new THREE.MeshStandardMaterial({
+      color: p.color,
+      roughness: .85,
+      metalness: 0
+    });
+
+    const planet = new THREE.Mesh(
+      new THREE.SphereGeometry(p.radius, 40, 32),
+      material
+    );
+
+    planet.position.set(...p.position);
+    planet.name = p.name;
+
+    planetGroup.add(planet);
+    planetMeshes.push(planet);
+
+    if (p.rings) {
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(
+          p.radius * 1.35,
+          p.radius * 2.25,
+          96
+        ),
+        new THREE.MeshBasicMaterial({
+          color: 0xd4b98b,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: .72
+        })
+      );
+
+      ring.rotation.x = Math.PI * .4;
+      ring.rotation.z = Math.PI * .12;
+
+      planet.add(ring);
+    }
+
+    // A subtle atmosphere for the gas and ice giants.
+    if (index >= 3) {
+
+      const glow = new THREE.Mesh(
+        new THREE.SphereGeometry(p.radius * 1.06, 32, 24),
+        new THREE.MeshBasicMaterial({
+          color: p.color,
+          transparent: true,
+          opacity: .10,
+          side: THREE.BackSide
+        })
+      );
+
+      planet.add(glow);
+    }
+  });
+}
+
+function setupCameraControls() {
+
+  const canvas = renderer.domElement;
+
+  canvas.addEventListener("pointerdown", e => {
+    controls.drag = true;
+    controls.x = e.clientX;
+    controls.y = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    controls.drag = false;
+  });
+
+  canvas.addEventListener("pointermove", e => {
+
+    if (!controls.drag) return;
+
+    controls.az += (e.clientX - controls.x) * .006;
+
+    controls.el = Math.max(
+      -1.35,
+      Math.min(
+        1.35,
+        controls.el + (e.clientY - controls.y) * .006
+      )
+    );
+
+    controls.x = e.clientX;
+    controls.y = e.clientY;
+  });
+
+  canvas.addEventListener("wheel", e => {
+
+    controls.dist = Math.max(
+      10,
+      Math.min(
+        160,
+        controls.dist * (e.deltaY > 0 ? 1.12 : .89)
+      )
+    );
+  }, { passive: true });
+
+  window.addEventListener("resize", () => {
+
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(innerWidth, innerHeight);
+  });
+}
+
+function propagate(rec, time) {
+
+  if (!rec || !rec.satrec) return null;
+
+  try {
+
+    const pv = satellite.propagate(rec.satrec, time);
+
+    if (!pv.position ||
+        !Number.isFinite(pv.position.x)) {
+      return null;
+    }
+
+    // SGP4 returns kilometers. The Earth model uses
+    // 1 scene unit = 1000 kilometers.
+
+    return new THREE.Vector3(
+      pv.position.x / 1000,
+      pv.position.z / 1000,
+      -pv.position.y / 1000
+    );
+
+  } catch (error) {
+    return null;
+  }
+}
+
+function clearMarkers() {
+
+  markers.forEach(m => scene.remove(m));
+  orbitLines.forEach(o => scene.remove(o));
+  satLabels.forEach(el => el.remove());
+
+  markers = [];
+  orbitLines = [];
+  satLabels = [];
+  selected = [];
+
+  focusTarget.set(0, 0, 0);
+}
+
+function makeSatellite(color) {
+
+  const group = new THREE.Group();
+
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(.25, .28, .38),
+    new THREE.MeshStandardMaterial({
+      color: 0xd5dce5,
+      metalness: .75,
+      roughness: .3
+    })
+  );
+
+  group.add(body);
+
+  const panelMaterial = new THREE.MeshStandardMaterial({
+    color: 0x174a9b,
+    metalness: .45,
+    roughness: .3,
+    emissive: 0x09255b
+  });
+
+  for (const side of [-1, 1]) {
+
+    const panel = new THREE.Mesh(
+      new THREE.BoxGeometry(.75, .012, .31),
+      panelMaterial
+    );
+
+    panel.position.x = side * .53;
+    group.add(panel);
+  }
+
+  const beacon = new THREE.Mesh(
+    new THREE.SphereGeometry(.12, 16, 12),
+    new THREE.MeshBasicMaterial({ color })
+  );
+
+  beacon.position.y = .42;
+  group.add(beacon);
+
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(.43, .49, 40),
+    new THREE.MeshBasicMaterial({
+      color,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: .9
+    })
+  );
+
+  halo.rotation.x = Math.PI / 2;
+  group.add(halo);
+
+  group.scale.setScalar(1.65);
+
+  return group;
+}
+
+function createOrbit(rec, color) {
+
+  const points = [];
+
+  for (let t = -48; t <= 48; t++) {
+
+    const time = new Date(
+      simTime.getTime() + t * 90000
+    );
+
+    const pos = propagate(rec, time);
+
+    if (pos) points.push(pos);
+  }
+
+  if (points.length < 3) return;
+
+  const geometry = new THREE.BufferGeometry()
+    .setFromPoints(points);
+
+  const line = new THREE.Line(
+    geometry,
+    new THREE.LineBasicMaterial({
+      color,
+      transparent: true,
+      opacity: .75
+    })
+  );
+
+  scene.add(line);
+  orbitLines.push(line);
+}
+
+function choose(ids) {
+
+  clearMarkers();
+
+  ids.forEach((id, i) => {
+
+    const rec = lookup.get(String(id));
+
+    if (!rec) return;
+
+    selected.push(rec);
+
+    const color = i === 0
+      ? 0x57f4ff
+      : 0xffb75e;
+
+    const mesh = makeSatellite(color);
+
+    scene.add(mesh);
+    markers.push(mesh);
+
+    const label = document.createElement("div");
+
+    label.className = "sat-label" +
+      (i ? " orange" : "");
+
+    label.textContent =
+      rec.name + " · " + rec.norad_id;
+
+    $("labels-layer").appendChild(label);
+    satLabels.push(label);
+
+    createOrbit(rec, color);
+  });
+
+  updateMarkers();
+
+  controls.dist = selected.length ? 14 : 28;
+  focusIndex = 0;
+}
+
+function updateMarkers() {
+
+  markers.forEach((mesh, i) => {
+
+    const pos = propagate(selected[i], simTime);
+
+    mesh.visible = !!pos;
+
+    if (pos) {
+      mesh.position.copy(pos);
+      mesh.rotation.y += .003;
+    }
+
+    if (satLabels[i]) {
+      satLabels[i].style.display =
+        pos && showLabels ? "block" : "none";
+    }
+  });
+
+  if (follow && selected[focusIndex]) {
+
+    const pos = propagate(
+      selected[focusIndex],
+      simTime
+    );
+
+    if (pos) focusTarget.lerp(pos, .075);
+  }
+}
+
+function updateLabels() {
+
+  markers.forEach((mesh, i) => {
+
+    const label = satLabels[i];
+
+    if (!label || !mesh.visible) return;
+
+    const pos = mesh.position.clone().project(camera);
+
+    label.style.left =
+      ((pos.x + 1) * innerWidth / 2) + "px";
+
+    label.style.top =
+      ((-pos.y + 1) * innerHeight / 2) + "px";
+
+    label.style.display =
+      showLabels && pos.z < 1
+        ? "block"
+        : "none";
+  });
+}
+
+function showSatellite(rec) {
+
+  choose([rec.norad_id]);
+
+  const pos = propagate(rec, simTime);
+
+  status(`
+    <strong>${escapeHtml(rec.name)}</strong>
+
+    <div class="stat">
+      <span>NORAD ID</span>
+      <span>${escapeHtml(rec.norad_id)}</span>
+    </div>
+
+    <div class="stat">
+      <span>Propagation</span>
+      <span>${pos ? "Available" : "Unavailable"}</span>
+    </div>
+
+    <div class="small warn">
+      Position is simulated using an archived TLE.
+      This is not verified live tracking.
+    </div>
+  `);
+}
+
+function showEncounter(e) {
+
+  const ids = [
+    e.Object1_NORAD,
+    e.Object2_NORAD
+  ];
+
+  choose(ids);
+
+  status(`
+    <strong>
+      ${escapeHtml(e.Encounter_ID)} · Recorded conjunction
+    </strong>
+
+    <div class="stat">
+      <span>Object 1</span>
+      <span>${escapeHtml(e.Object1_Name)}</span>
+    </div>
+
+    <div class="stat">
+      <span>Object 2</span>
+      <span>${escapeHtml(e.Object2_Name)}</span>
+    </div>
+
+    <div class="stat">
+      <span>Recorded TCA UTC</span>
+      <span>${escapeHtml(e.TCA_UTC)}</span>
+    </div>
+
+    <div class="stat">
+      <span>Miss distance</span>
+      <span>${fmt(e.Min_Range_km * 1000)} m</span>
+    </div>
+
+    <div class="stat">
+      <span>Relative speed</span>
+      <span>${fmt(e.Relative_Speed_km_s)} km/s</span>
+    </div>
+
+    <div class="small warn">
+      Historical encounter data.
+      No confirmed collision.
+      The displayed orbital positions use archived
+      catalog data and are not a reconstruction
+      of the recorded TCA.
+    </div>
+  `);
+}
+
+function search() {
+
+  const q = $("query").value.trim();
+
+  if (!q) return;
+
+  const encounter = encounters.find(e =>
+    String(e.Encounter_ID).toUpperCase() ===
+    q.toUpperCase()
+  );
+
+  if (encounter) {
+    showEncounter(encounter);
+    return;
+  }
+
+  const rec = lookup.get(q) ||
+    byName.get(q.toUpperCase());
+
+  if (rec) {
+    showSatellite(rec);
+    return;
+  }
+
+  const matches = catalog.filter(r =>
+    r.name.toUpperCase().includes(q.toUpperCase())
+  ).slice(0, 8);
+
+  if (matches.length) {
+
+    status(`
+      <strong>Matching satellites</strong>
+      <div class="small">
+        ${matches.map(r =>
+          escapeHtml(r.name) +
+          " — NORAD " +
+          escapeHtml(r.norad_id)
+        ).join("<br>")}
+      </div>
+    `);
+
+    return;
+  }
+
+  status("No matching satellite or encounter found.");
+}
+
+function animate(t) {
+
+  requestAnimationFrame(animate);
+
+  const dt = Math.min(.15, (t - last) / 1000);
+  last = t;
+
+  if (playing) {
+    simTime = new Date(
+      simTime.getTime() + dt * 1000 * speed
+    );
+  }
+
+  earth.rotation.y += dt * .004;
+
+  planetMeshes.forEach((planet, i) => {
+    planet.rotation.y += dt * (.07 + i * .012);
+  });
+
+  updateMarkers();
+
+  camera.position.set(
+    focusTarget.x +
+      controls.dist *
+      Math.sin(controls.az) *
+      Math.cos(controls.el),
+
+    focusTarget.y +
+      controls.dist *
+      Math.sin(controls.el),
+
+    focusTarget.z +
+      controls.dist *
+      Math.cos(controls.az) *
+      Math.cos(controls.el)
+  );
+
+  camera.lookAt(focusTarget);
+
+  renderer.render(scene, camera);
+  updateLabels();
+
+  $("time").textContent =
+    "Simulation UTC: " +
+    simTime.toISOString().replace("T", " ").slice(0, 19) +
+    " · Archived TLE model";
+}
+
+try {
+
+  if (!window.THREE || !window.satellite) {
+    throw new Error(
+      "3D libraries could not load. Check internet connection."
+    );
+  }
+
+  init();
+
+  const [encRes, catRes] = await Promise.all([
+    fetch("./encounters.json"),
+    fetch("./catalog.json")
+  ]);
+
+  if (!encRes.ok || !catRes.ok) {
+    throw new Error(
+      "Dataset files unavailable. Run python server.py."
+    );
+  }
+
+  encounters = await encRes.json();
+
+  const data = await catRes.json();
+  catalog = data.records;
+
+  for (const rec of catalog) {
+
+    try {
+      rec.satrec = satellite.twoline2satrec(
+        rec.line1,
+        rec.line2
+      );
+    } catch (error) {}
+
+    lookup.set(String(rec.norad_id), rec);
+    byName.set(rec.name.toUpperCase(), rec);
+  }
+
+  $("nenc").textContent = encounters.length.toLocaleString();
+  $("ncat").textContent = catalog.length.toLocaleString();
+
+  $("loading").style.display = "none";
+
+  $("search").onclick = search;
+
+  $("query").onkeydown = e => {
+    if (e.key === "Enter") search();
+  };
+
+  $("reset").onclick = () => {
+
+    follow = false;
+    clearMarkers();
+    controls.dist = 28;
+
+    $("follow").textContent = "◎ Follow: OFF";
+
+    status("Earth overview activated.");
+  };
+
+  $("focus1").onclick = () => {
+    focusIndex = 0;
+    follow = true;
+    controls.dist = 12;
+    $("follow").textContent = "◎ Follow: ON";
+  };
+
+  $("focus2").onclick = () => {
+
+    if (selected.length > 1) {
+      focusIndex = 1;
+      follow = true;
+      controls.dist = 12;
+      $("follow").textContent = "◎ Follow: ON";
+    }
+  };
+
+  $("follow").onclick = () => {
+
+    follow = !follow;
+
+    $("follow").textContent =
+      "◎ Follow: " + (follow ? "ON" : "OFF");
+
+    if (!follow) focusTarget.set(0, 0, 0);
+  };
+
+  $("labels").onclick = () => {
+
+    showLabels = !showLabels;
+
+    $("labels").textContent =
+      "Labels: " + (showLabels ? "ON" : "OFF");
+  };
+
+  $("planets").onclick = () => {
+
+    planetGroup.visible = !planetGroup.visible;
+
+    $("planets").textContent =
+      "🪐 Planets: " +
+      (planetGroup.visible ? "ON" : "OFF");
+  };
+
+  $("play").onclick = () => {
+
+    playing = !playing;
+
+    $("play").textContent =
+      playing ? "⏸ Pause" : "▶ Play";
+  };
+
+  $("now").onclick = () => {
+
+    simTime = new Date(data.saved_at_utc);
+
+    if (selected.length) {
+      choose(selected.map(r => r.norad_id));
+    }
+  };
+
+  $("back").onclick = () => {
+
+    simTime = new Date(
+      simTime.getTime() - 600000
+    );
+
+    if (selected.length) {
+      choose(selected.map(r => r.norad_id));
+    }
+  };
+
+  $("forward").onclick = () => {
+
+    simTime = new Date(
+      simTime.getTime() + 600000
+    );
+
+    if (selected.length) {
+      choose(selected.map(r => r.norad_id));
+    }
+  };
+
+  $("minus").onclick = () => {
+    controls.dist = Math.min(160, controls.dist * 1.2);
+  };
+
+  $("plus").onclick = () => {
+    controls.dist = Math.max(10, controls.dist * .8);
+  };
+
+  $("speed").onchange = e => {
+    speed = Number(e.target.value);
+  };
+
+  search();
+  requestAnimationFrame(animate);
+
+} catch (error) {
+
+  $("loading").textContent =
+    "Unable to load viewer: " + error.message;
+
+  console.error(error);
+}
+
+})();
+</script>
+
+<script>
+const chatlog = document.getElementById("chatlog");
+
+function chatBubble(role, message) {
+
+  const el = document.createElement("div");
+
+  el.className = "bubble " + role;
+  el.textContent = message;
+
+  chatlog.appendChild(el);
+  chatlog.scrollTop = chatlog.scrollHeight;
+}
+
+async function sendChat() {
+
+  const input = document.getElementById("chatinput");
+  const question = input.value.trim();
+
+  if (!question) return;
+
+  input.value = "";
+  chatBubble("user", question);
+
+  try {
+
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: question
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error("Chat server unavailable");
+    }
+
+    const data = await response.json();
+
+    chatBubble(
+      "bot",
+      String(data.answer || "No answer returned.") +
+      "\n\nSource: " +
+      String(data.source || "unknown")
+    );
+
+    const match =
+      question.match(/ENC_\d{4}/i) ||
+      question.match(/\b\d{5,6}\b/);
+
+    if (match) {
+
+      document.getElementById("query").value = match[0];
+
+      document.getElementById("search").click();
+    }
+
+  } catch (error) {
+
+    chatBubble(
+      "bot",
+      "Chatbot requires the local Python backend. " +
+      "Run python server.py. " +
+      error.message
+    );
+  }
+}
+
+document.getElementById("sendchat").onclick = sendChat;
+
+document.getElementById("chatinput").onkeydown = e => {
+  if (e.key === "Enter") sendChat();
+};
+
+fetch("/api/health")
+  .then(response => {
+
+    if (!response.ok) throw new Error();
+
+    return response.json();
+  })
+  .then(data => {
+
+    document.getElementById("chatstatus").textContent =
+      data.model_ready
+        ? "● Python chatbot + ML model ready"
+        : "● Chatbot available; check ML model";
+  })
+  .catch(() => {
+
+    document.getElementById("chatstatus").textContent =
+      "● Start python server.py to enable chat";
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,52 @@
+{
+  "model_name": "Pre-TCA CelesTrak Orbital XGBoost Candidate",
+  "training_rows": 596,
+  "feature_count": 18,
+  "features": [
+    "O1_CT_MEAN_MOTION",
+    "O1_CT_ECCENTRICITY",
+    "O1_CT_INCLINATION",
+    "O1_CT_RA_OF_ASC_NODE",
+    "O1_CT_ARG_OF_PERICENTER",
+    "O1_CT_MEAN_ANOMALY",
+    "O1_CT_BSTAR",
+    "O1_CT_MEAN_MOTION_DOT",
+    "O1_CT_MEAN_MOTION_DDOT",
+    "O2_CT_MEAN_MOTION",
+    "O2_CT_ECCENTRICITY",
+    "O2_CT_INCLINATION",
+    "O2_CT_RA_OF_ASC_NODE",
+    "O2_CT_ARG_OF_PERICENTER",
+    "O2_CT_MEAN_ANOMALY",
+    "O2_CT_BSTAR",
+    "O2_CT_MEAN_MOTION_DOT",
+    "O2_CT_MEAN_MOTION_DDOT"
+  ],
+  "target": "Risk_Target",
+  "target_definition": "Dataset-derived binary label based on the existing Max_Probability median threshold",
+  "eligibility": "Complete numeric CelesTrak orbital features, with both CelesTrak orbital epochs at or before TCA",
+  "cross_validation": {
+    "method": "StratifiedGroupKFold",
+    "grouping": "Unordered satellite pair",
+    "folds_per_seed": 5,
+    "seeds": [
+      21,
+      42,
+      84
+    ],
+    "total_fold_evaluations": 15,
+    "mean_accuracy": 0.7297,
+    "std_accuracy": 0.0801,
+    "mean_precision": 0.6971,
+    "mean_recall": 0.8156,
+    "mean_f1": 0.7453,
+    "mean_roc_auc": 0.7886,
+    "std_roc_auc": 0.1089
+  },
+  "important_limitations": [
+    "Epoch at or before TCA does not prove data publication or retrieval before TCA.",
+    "Risk_Target is a dataset-derived label, not verified collision truth.",
+    "Cross-validation metrics are estimates; the final model was fitted on all eligible records.",
+    "Operational prediction performance has not been independently validated."
+  ]
+}
